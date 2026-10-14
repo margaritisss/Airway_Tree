@@ -1,7 +1,7 @@
 {
   "Description": "DeepSDF on pulmonary airway trees, trained with the DGCI SDF loss (no beta).",
   "DataSource": "/home/ids/gmargari-24/airway_project/Data/data_unregistered_2m",
-  "TrainSplit": "examples/splits/airways_train.json",
+  "TrainSplit": "examples/splits/airways_train_all.json",
   "TestSplit": "examples/splits/airways_test.json",
   "NetworkArch": "deep_sdf_decoder",
   "NetworkSpecs": {
@@ -65,7 +65,7 @@
   "ScenesPerBatch": 64,
   "DataLoaderThreads": 4,
   "ClampingDistance": 0.1,
-  "LoadRam": false,
+  "LoadRam": true,
   "CodeRegularization": true,
   "CodeRegularizationLambda": 0.3,
   "CodeBound": 1.0,
@@ -90,6 +90,6 @@
   "TrackNormSuffix": "_norm.npz",
   "TrackReferenceDir": "/projects/AirTwin_angelini/work_dataset/dataset/AIIB23/gt,/projects/AirTwin_angelini/work_dataset/dataset/ATM22/labelsTr",
   "TrackWorld": "ras",
-  "TrackSupersample": 1,
+  "TrackSupersample": 1, 
   "TrackOccupancy": 0.5
 }
