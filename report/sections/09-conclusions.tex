@@ -1,8 +1,113 @@
 \section{Conclusions and Recommendations}  % obligatory
+\label{sec:conclusions}          % \secref{sec:conclusions}, used in the introduction
 
 \subsection{Conclusions}         % deals with the PRESENT
-\hint{Summarise how the objectives stated in the introduction have been met and make
-some concluding remarks.}
+This internship set out to group 3D airway trees by shape without supervision, using a latent
+representation learned by deep learning, and to examine how spatial alignment affects the
+result. A complete pipeline was built for this purpose, from the expert segmentations of 419
+airway trees to anatomically interpreted clusters. The four objectives stated in the introduction
+were met as follows.
 
-\subsection{Recommendations}     % deals with the FUTURE
-\hint{Briefly describe the proposed plans of action for the future.}
+\paragraph{Alignment}            % objective 1
+A population template was built from eight airway trees, four from ATM'22 and four from AIIB23,
+by symmetric groupwise normalization, and the trees were registered to it with an affine
+transformation (\secref{sec:registration}). The template provides a common reference in which the
+global differences in position, orientation and scale between the trees are removed. It remains a
+preliminary reference: it was built from a small random subset of the trees, its voxel grid is
+inherited from the first input volume, and the registrations used mutual information instead of
+the cross-correlation of the original method.
+
+\paragraph{Representation}       % objective 2
+The voxel-based models did not meet this objective. The variational autoencoder, trained at
+$128^3$ and $256^3$ voxels, reconstructed the training trees well but not unseen ones, which showed
+missing branches, broken connectivity and blob-like structures; data augmentation, dropout and
+weight decay did not close the gap (\secref{sec:vae}). The deterministic and sparse-encoder
+autoencoders failed in the same way (\secref{sec:ae}). This suggests that the problem lies
+neither in the variational formulation nor in the type of encoder, but more likely in the small
+number of trees relative to the capacity of the models and in the difficulty of decoding thin
+branching structures on a dense voxel grid. The implicit representation met the objective
+(\secref{sec:implicit}). The DeepSDF auto-decoder trained with the signed distance loss of
+\citet{zhang2024} encodes every tree in a 256-dimensional code and reconstructs it with a mean Dice
+of 85.4\,\%, a tree length detected rate of 94.2\,\% and a branch detected rate of 99.1\,\%. The
+reconstructed surfaces are smooth and tubular, although the smallest terminal branches are
+sometimes simplified or missing. The normal consistency term of the loss proved essential to
+remove the spikes and step-like facets that a loss on the SDF values alone produces.
+
+\paragraph{Clustering}           % objective 3
+The latent codes were clustered with K-means and with agglomerative hierarchical clustering
+(\secref{sec:clustering}). The silhouette coefficient selected three clusters for K-means and the
+elbow criterion four for the agglomerative method, in both conditions, and K-means reached the
+higher silhouette score. The comparison between the two conditions is the main result of this
+work. Without registration, K-means finds three compact and balanced clusters (140, 107 and 172
+trees), which appear consistently in kernel PCA, t-SNE and UMAP and agree with the agglomerative
+clustering. With registration, the clusters overlap heavily in all three projections, and the
+agglomerative clustering places 325 of the 419 trees in a single cluster: the codes form an almost
+homogeneous cloud. Aligning the trees before learning might have been expected to help the model
+focus on their shape; in practice, it made the latent space less structured.
+
+\paragraph{Interpretation}       % objective 4
+The airway trees were labeled anatomically with the pretrained IPGN model (\secref{sec:labeling}),
+and each tree was described by the six AirwaySignature descriptors, together with its number of
+branches and its deepest generation (\secref{sec:morphometrics}). Coloring the UMAP projection of
+the unregistered codes by these metrics shows a latent space organized mainly by the size and
+branching of the trees, with ectasia as a possible secondary axis, while tortuosity and stenosis
+show no clear pattern. What separates the clusters depends on the condition. With registration,
+the clusters are ordered along this size and complexity axis, and no metric reaches a large effect
+(at most $\eta^2 = 0.130$, for length). Without registration,
+the clusters differ in airway geometry: tortuosity and ectasia give the only large effects of the
+study ($\eta^2 = 0.206$ and $0.195$), with cluster means about 1.1 standard deviations apart. A
+group of large and complex trees is found in both conditions. Registration therefore changes what
+the latent space encodes. Even the most discriminative metric explains only about a fifth of the
+variance, however, so no single descriptor defines the clusters, and the latent space appears to
+capture information beyond these hand-crafted measures.
+
+\paragraph{Concluding remarks}   % overall assessment and what the internship taught
+Three lessons emerge from this work. First, for thin branching structures, the representation of
+the shape mattered more than the architecture of the encoder: a continuous implicit
+representation succeeded where all the voxel-based models failed. Second, spatial alignment is not
+a neutral preprocessing step, since it changes which properties of the trees the latent space
+encodes. Third, the clusters are only moderately separated and have not yet been related to any
+clinical variable, so they should be regarded as candidate airway phenotypes rather than
+established ones. On a personal level, the internship gave me experience of every stage of a
+medical shape-analysis study: handling public CT segmentation datasets, groupwise and affine
+registration with ANTs, training 3D deep generative models and implicit neural representations on
+GPU, applying a pretrained labeling network to new data, and interpreting the results of
+unsupervised learning statistically. It also showed me the value of negative results, since the
+failure of the voxel-based models is what led to the implicit representation used in the end.
+
+% \subsection{Recommendations}     % deals with the FUTURE
+% The following actions are proposed, in order of priority.
+% \begin{enumerate}                % plans of action, most urgent first
+%   \item \textbf{Check what drives the clusters.} The clusters should be cross-tabulated with the
+%         dataset of origin (ATM'22 or AIIB23), the acquisition site and scanner, and the
+%         pathology. This matters most for the unregistered codes, in which differences in
+%         acquisition or patient positioning could separate the trees as much as their anatomy;
+%         the higher ectasia of one cluster, for example, could reflect the traction
+%         bronchiectasis of fibrotic lungs. The stability of the partitions should also be
+%         quantified, with the adjusted Rand index \cite{hubert1985ari} between methods, conditions
+%         and random initializations, and by comparing the silhouette with that of data without
+%         cluster structure.
+%   \item \textbf{Relate the clusters to clinical information.} An association between cluster
+%         membership and disease status, lung function or outcome would show whether the clusters
+%         are clinically meaningful phenotypes. A first test is possible with the mortality labels
+%         of the AIIB23 challenge (Table~\ref{tab:aiib23_splits}), and cohorts with spirometry
+%         would allow a study of COPD.
+%   \item \textbf{Revisit the alignment.} The preprocessing of the implicit model already centers
+%         every tree and scales it to the unit sphere, so the affine registration mainly adds the
+%         removal of differences in orientation, anisotropic scaling and shear. The last two change
+%         branching angles and calibres, whereas the descriptors are measured on the trees in their
+%         original space. Comparing rigid, similarity and affine registrations, and computing the
+%         descriptors in template space as well, would show which component removes the
+%         structure of the latent space. The template should also be rebuilt from a larger and
+%         balanced set of trees, with the cross-correlation metric of the original method.
+%         Alternatively, the full DGCI model \cite{zhang2024}, which learns correspondences between
+%         trees through a shared space, could replace the separate registration step.
+%   \item \textbf{Validate the labels and refine the descriptors.} The IPGN labels were checked
+%         only qualitatively, and every descriptor depends on them. Annotating a small subset of
+%         trees manually would measure their accuracy on our data. The clusters could then be
+%         compared segment by segment, rather than through averages over the whole tree, and with
+%         a multivariate model that accounts for the correlation between the size-related metrics.
+%   \item \textbf{Extend the data.} More airway trees from other cohorts would increase the
+%         statistical power of the cluster analysis, and would reduce the overfitting that
+%         prevented the voxel-based models from generalizing.
+% \end{enumerate}

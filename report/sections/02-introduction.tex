@@ -1,5 +1,88 @@
 \section{Introduction}           % obligatory
+\label{sec:introduction}         % \secref{sec:introduction}
 
-\hint{Briefly outline the company and/or department you worked for. Summarise the work
-you have done and clearly state the objectives of your project. You can also state the
-importance of your project and its relevance.}
+\paragraph{Host laboratory}      % the lab, the team and the supervisor
+This internship was carried out at the Laboratoire Traitement et Communication de l'Information
+(LTCI), the research laboratory of Télécom Paris, a school of the Institut Mines-Télécom and a
+member of the Institut Polytechnique de Paris. The laboratory groups fifteen research teams into
+three departments, whose research spans image, data and signal processing (IDS), computer science
+and networks (INFRES), and communications and electronics (COMELEC). The internship took place in
+the IMAGES team (Image, Modeling, Analysis, GEometry, Synthesis) of the IDS department, under the
+supervision of Prof.~Elsa Angelini. The team develops methods for the processing, analysis and
+synthesis of images, volumes and videos, increasingly based on deep learning, and in medical
+imaging it designs methods inspired by clinical reasoning. The subject of this internship follows
+the supervisor's research on machine learning for medical imaging and on the quantification and
+phenotyping of anatomical structures.
+
+\paragraph{Context and motivation}  % why the shape of the airway tree matters
+The pulmonary airways form a tree of branching tubes that carries air from the trachea to the
+alveoli (\secref{sec:anatomy}). The calibre, length, curvature and branching of the bronchi vary
+considerably from one person to another, and they are altered by chronic respiratory diseases. In
+chronic obstructive pulmonary disease (COPD), measurements made on CT scans, such as the number of
+visible airways \cite{kirby2018tac}, the fractal dimension of the tree \cite{bodduluri2018afd} or
+the calibre of the airways relative to the size of the lungs \cite{smith2020dysanapsis}, are
+associated with the risk of the disease, its progression or mortality. In pulmonary fibrosis,
+traction bronchiectasis dilates and distorts the airways \cite{nan2024aiib23}. Most CT
+biomarkers of the airways are scalar measurements defined in advance, either on selected bronchi,
+such as the wall thickness \cite{nakano2000airway,patel2008pi10}, or on the whole tree, such as the
+counts and ratios above. They summarize the tree in a few numbers, so patterns that involve its
+full 3D shape may be missed. Comparing complete trees is the natural alternative, but it is
+difficult: airway trees differ in position, orientation and size, in the number of branches that
+CT can resolve, and even in their topology \cite{feragen2011means,feragen2013geometric}.
+
+Two developments now make a data-driven approach possible. Public challenges have released
+hundreds of chest CT scans with expert airway annotations, such as ATM'22 \cite{zhang2023atm22}
+and AIIB23 \cite{nan2024aiib23}. At the same time, deep generative models can encode a complex 3D
+shape into a low-dimensional latent code from which the shape can be reconstructed
+\cite{brock2016,park2019}, so that shapes can be compared with simple distances in the latent
+space. Clustering such codes has been used to discover imaging phenotypes without any labels
+\cite{norouzi2024volpam}. Applied to airway trees, this approach raises two questions. Can a deep
+model learn a representation of complete 3D airway trees that is faithful enough to be trusted,
+and do the groups found in this representation correspond to anatomically meaningful differences?
+A third question is methodological: the trees come from different patients, scanners and
+hospitals, so should they first be aligned to a common reference, and how does this choice change
+the representation and the groups? If such groups exist, they could become data-driven airway
+phenotypes, to be related to disease and lung function in later studies.
+
+\paragraph{Objectives}           % what the internship set out to do
+The aim of the internship was to group 3D airway trees by shape without supervision, using a
+latent representation learned by deep learning, and to examine how spatial alignment affects the
+result. This aim was divided into four objectives:
+\begin{enumerate}                % the four objectives, answered in this order in the conclusions
+  \item \textbf{Alignment:} build a population template and register every airway tree to it, so
+        that the clustering can be compared with and without alignment;
+  \item \textbf{Representation:} learn a compact latent code for every tree, faithful enough for
+        the tree to be reconstructed from it;
+  \item \textbf{Clustering:} group the trees by clustering their latent codes, with and without
+        registration;
+  \item \textbf{Interpretation:} describe what distinguishes the groups with anatomically grounded
+        morphological descriptors.
+\end{enumerate}
+
+\paragraph{Work carried out}     % summary of the pipeline, in the order of the report
+The study uses 419 airway trees from the expert segmentations of two public datasets: ATM'22,
+which gathers scans from several sites and subjects ranging from healthy volunteers to patients
+with severe pulmonary disease, and AIIB23, which is dedicated to fibrotic lung disease. A
+population template was built from eight of these trees by symmetric groupwise normalization
+\cite{avants2010sygn}, and the trees were registered to it with an affine transformation. Three
+families of models were then trained to encode the trees: a voxel-based variational autoencoder
+adapted from \citet{brock2016}; two voxel autoencoders without the variational part, one of them
+with a sparse convolutional encoder; and an implicit neural representation, the DeepSDF
+auto-decoder \cite{park2019} trained with the signed distance loss proposed for airway trees by
+\citet{zhang2024}. The implicit model gave the best reconstructions, and its latent codes are the
+representation that was clustered. To interpret the clusters, every tree was labeled anatomically
+with a pretrained point-graph network \cite{xie2025}, and its shape was described with the six
+AirwaySignature descriptors of \citet{zhang2025airmorph}. Finally, the latent codes were clustered
+with K-means and with agglomerative hierarchical clustering, the clusters were visualized with
+kernel PCA, t-SNE and UMAP, and the clusters obtained with and without registration were compared
+through the descriptors.
+
+\paragraph{Outline of the report}  % how the rest of the document is organized
+\secref{sec:background} describes the anatomy of the airways, the ways a 3D airway tree can be
+represented, and related work. \secref{sec:datasets} presents the two datasets, and
+\secref{sec:registration} the construction of the template and the affine registration.
+\secref{sec:encoding} describes the encoders and compares their reconstructions.
+\secref{sec:labeling} explains how the anatomical labels were obtained, \secref{sec:morphometrics}
+defines the morphological descriptors, and \secref{sec:clustering} presents the clustering and its
+results. Finally, \secref{sec:conclusions} summarizes how the objectives were met and proposes
+directions for future work.

@@ -4,10 +4,12 @@
 \subsection[Deterministic and sparse autoencoders]{Deterministic and Sparse Autoencoders}
 \label{sec:ae}                           % \secref{sec:ae}
 
-In addition to the VAEs, we trained two further variants at
-both input resolutions $128^3$ and $256^3$. 
+The poor reconstruction performance of the VAE raised two separate questions. First, whether the variational formulation and the KL regularization were limiting the reconstruction quality. Second, whether the dense convolutional encoder was inefficient for the highly sparse airway volumes. To examine these two possibilities separately, we trained a deterministic autoencoder and a sparse-encoder model. Both models retained the same reconstruction objective and were evaluated at the same input resolutions as the VAE, allowing the effect of the latent regularization and the encoder representation to be assessed independently
+
+To investigate the causes of the poor VAE reconstructions, we trained two additional autoencoder variants at both input resolutions, $128^3$ and $256^3$. 
 The first is a deterministic autoencoder and the second is a model with a
 sparse convolutional encoder.
+
 
 % ------------------------------------------------------------------------------
 \subsubsection{Deterministic autoencoder}  % VAE with the variational part removed

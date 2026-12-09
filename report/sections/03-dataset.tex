@@ -1,8 +1,10 @@
 \section{Datasets}               % parent section; each dataset is a subsection in its own file
 \label{sec:datasets}             % lets other sections write "see Section~\ref{sec:datasets}"
 
-\hint{Optional short introduction: why these two datasets were used together, e.g.\ ATM'22
-for the variety of sites and scanners, AIIB23 for fibrotic lungs.}
+The two datasets used in this work provide complementary sources of airway segmentations from chest CT. 
+ATM’22 offers substantial variability in acquisition conditions, including multiple source sites and CT scanners, while AIIB23 adds cases from fibrotic lung disease and other challenging imaging domains.
+Together, they provide a heterogeneous set of airway trees on which the proposed representation and clustering methods can be evaluated across different anatomical and imaging characteristics.
+The airway segmentations from both datasets are subsequently processed using the same pipeline for anatomical labelling, morphological analysis, spatial registration and latent representation learning.
 
 \input{sections/datasets/atm22}   % Section "The ATM'22 dataset"
 \input{sections/datasets/aiib23}  % Section "The AIIB23 dataset"

@@ -1,5 +1,42 @@
-\section*{Executive Summary}     % unnumbered and kept out of the table of contents
-\markboth{Executive Summary}{}   % starred sections don't update the header, so set it by hand
+\section*{Abstract}              % unnumbered and kept out of the table of contents
+\markboth{Abstract}{}            % starred sections don't update the header, so set it by hand
 
-\hint{Summarise the whole report: state all the major points of your project, and outline
-the report's scope, purpose and conclusions.}
+This internship, carried out in the IMAGES team of LTCI at Télécom Paris, addressed the
+unsupervised clustering of 3D pulmonary airway trees by shape. Airway shape varies between
+individuals and is altered by lung disease, so groups of similar trees could reveal imaging
+phenotypes. Finding them requires a compact shape representation and the effect of spatial
+alignment on the result is unclear.
+
+\medskip                         % gap between paragraphs: aim -> data
+We used 419 ground-truth airway segmentations from two public chest CT datasets, ATM'22 and
+AIIB23, and compared two versions of every tree: unaligned, and affinely registered to a
+population template built by groupwise diffeomorphic registration.
+
+\medskip                         % gap: data -> representation learning
+To learn a representation, we first trained voxel-based variational, deterministic and
+sparse covolutional autoencoders, which all overfitted the training data and reconstructed unseen
+trees poorly, even with data augmentation and dropout. A continuous implicit representation,
+a DeepSDF auto-decoder trained with surface-normal and Eikonal constraints, gave the best
+reconstructions (tree-length and branch detection rates of 94\% and 99\%, Dice score of
+85\%), and its 256-dimensional latent code for each tree was used for clustering.
+
+\medskip                         % gap: representation -> clustering method
+The codes were grouped with K-means and agglomerative clustering and visualized with kernel
+PCA, t-SNE and UMAP. The clusters were characterized with morphological descriptors such as
+tortuosity, ectasia, stenosis, length and complexity, computed on trees labeled into
+anatomical segments by a pretrained IPGN network.
+
+\medskip                         % gap: method -> findings
+Without registration, K-means split the codes into three compact, balanced clusters that
+were consistent across all three projections and with the agglomerative clustering, and that
+differed mainly in tortuosity and ectasia.e After registration, the clusters overlapped
+heavily and followed mainly the overall size and branching complexity of the trees. Affine
+alignment is therefore not a neutral preprocessing step: it changes which anatomical
+properties the latent space encodes. Cluster membership explained at most about 20\% of the
+variance of any single descriptor, so no one descriptor defines the clusters, and the latent
+codes appear to capture shape information beyond these handcraftd measures.
+
+\bigskip                         % larger gap so the keywords stand apart from the text
+\noindent\textbf{Keywords:}      % flush-left label, as the guide asks for at most 4 keywords
+pulmonary airway trees; implicit neural representations; unsupervised clustering;
+image registration

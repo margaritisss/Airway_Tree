@@ -34,12 +34,14 @@
 \label{sec:implicit}                     % \secref{sec:implicit}
 \label{sec:dgci}                         % old name, kept so existing references still work
 
-The voxel-based models did not produce satisfactory reconstructions. We therefore turned
-to continuous implicit neural representations and trained the DeepSDF auto-decoder of
-\citet{park2019}, optimized with the signed distance loss proposed for airway trees by
-\citet{zhang2024} instead of the original DeepSDF loss. This model gave the best
-reconstructions of all the architectures we tested, and its learned latent codes are the
-representation used for the clustering.
+
+The voxel-based models did not produce satisfactory reconstructions, particularly for the
+thin distal branches. We therefore turned to a continuous implicit representation, in which
+the airway surface is represented as the zero level set of a signed distance function rather
+than directly on a voxel grid. We used the DeepSDF auto-decoder of \citet{park2019} and
+replaced its original SDF loss with the geometric SDF loss proposed for airway trees by
+\citet{zhang2024}. Thus, the architecture remains that of DeepSDF, while the geometric
+loss is used to improve the reconstruction of fine airway structures.
 
 % ------------------------------------------------------------------------------
 % \subsubsection{Motivation}               % why an implicit representation

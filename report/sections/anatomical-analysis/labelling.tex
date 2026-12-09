@@ -1,0 +1,169 @@
+\subsection[Labelling]{Anatomical Labeling of Airway Trees}
+\label{sec:labeling}                     % \secref{sec:labeling}
+
+To assign anatomical labels to our airway trees, we used the Implicit Point-Graph Network
+(IPGN) of \citet{xie2025}. We did not train this model ourselves: we used the weights
+released by the authors, trained on their Pulmonary Tree Labeling (PTL) dataset, and ran the
+model in inference mode only. This subsection summarizes the label definition, the model and its
+reported performance and then describes how we applied it to our data.
+
+The input to the model is a binary volume containing a pulmonary tree (airway, artery or
+vein). The goal is a 19-class semantic segmentation of every foreground voxel: 18 classes
+correspond to segmental-level branches, i.e.\ the branches that supply the 18 pulmonary
+segments, and one class corresponds to the extra-pulmonary structures \cite{xie2025}. Labels
+1 to 10 are branches in the right lung, labels 11 to 18 are branches in the left lung, and
+label 19 is the extra-pulmonary part \cite{xie2025}. The correspondence between label indices
+and segmental bronchi is given in Table~\ref{tab:ipgn_labels}.
+
+\begin{table}[htbp]                      % label index -> anatomical name
+  \centering                             % center the table
+  \small                                 % smaller font so two column pairs fit
+  \caption{Anatomical classes predicted by IPGN \cite{xie2025}: the 18 pulmonary segments
+           and the extra-pulmonary structures. Labels 1--10 cover the ten segments of the
+           right lung and labels 11--18 the eight segments of the left lung, where the
+           apicoposterior (1+2) and anteromedial basal (7+8) segments are merged.}
+  \label{tab:ipgn_labels}                % referenced as Table~\ref{tab:ipgn_labels}
+  \begin{tabular}{cl@{\hspace{2em}}cl}   % two (label, name) column pairs side by side
+    \toprule
+    Label & Right lung & Label & Left lung \\
+    \midrule
+    1  & Apical (S1)            & 11 & Apicoposterior (S1+2)     \\
+    2  & Posterior (S2)         & 12 & Anterior (S3)             \\
+    3  & Anterior (S3)          & 13 & Superior lingular (S4)    \\
+    4  & Lateral (S4)           & 14 & Inferior lingular (S5)    \\
+    5  & Medial (S5)            & 15 & Superior (S6)             \\
+    6  & Superior (S6)          & 16 & Anteromedial basal (S7+8) \\
+    7  & Medial basal (S7)      & 17 & Lateral basal (S9)        \\
+    8  & Anterior basal (S8)    & 18 & Posterior basal (S10)     \\
+    9  & Lateral basal (S9)     &    &                           \\
+    10 & Posterior basal (S10)  &    &                           \\
+    \midrule
+    \multicolumn{4}{l}{19 \quad Extra-pulmonary structures (trachea and main bronchi)} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Since branching points and distal end points contain very few voxels, a high voxel-level
+score does not guarantee correct labels at these key locations; IPGN therefore also
+represents each tree as a skeleton graph whose nodes approximate the key points
+\cite{xie2025}.
+
+% ------------------------------------------------------------------------------
+\subsubsection{Model}                       % overview-level description only
+\label{sec:labeling_architecture}        % \secref{sec:labeling_architecture}
+
+\paragraph{Input representations.}       % point cloud + skeleton graph
+Instead of processing the dense volume with a CNN, IPGN works on two sparse representations
+of the tree \cite{xie2025}. The first is a point cloud of $M = 6{,}000$ randomly sampled
+foreground voxels. The second is a skeleton graph built with the VesselVio software
+\cite{bumgarner2022}, which applies the thinning algorithm of \citet{lee1994} to extract the
+centerlines: centerline segments become edges, and centerline intersections and distal end
+points become nodes. The only input features are the $(x, y, z)$ coordinates of the points
+and nodes.
+
+\paragraph{Architecture.}                % encoders, fusion, implicit module
+The model has three stages (Figure~\ref{fig:ipgn_overview}) \cite{xie2025}. First, a point
+encoder and an 11-layer graph attention network (GAT) \cite{velickovic2018} compute an
+initial feature for each point and each graph node. The point encoder is either
+PointNet++ \cite{qi2017} or Point Transformer \cite{zhao2021}; the released model we used has
+a PointNet++ encoder. Second, a stack of Point-Graph Fusion layers
+exchanges information between the two branches: each graph node aggregates the features of
+the points within a small ball around it, and each point aggregates the features of its
+nearest graph nodes, weighted by inverse distance. In this way, the points receive the
+structural context of the skeleton and the nodes receive local shape information. Third,
+the Implicit Point Module labels every foreground voxel, not only the 6,000 sampled points:
+for any query location, it interpolates the features of the nearest sampled points from all
+fusion stages and maps them to 19 class scores with a small MLP. The network without this
+module is called the Point-Graph Network (PGN).
+
+
+\begin{figure}[htbp]                     % placeholder for the IPGN overview figure
+  \centering                             % center the figure
+  \includegraphics[width=\textwidth]{figures/ipgn_overview.png}  % uncomment with your file
+  \caption{Overview of the Implicit Point-Graph Network (IPGN), adapted from
+           \citet{xie2025}. The binary volume is converted into a skeleton graph and a
+           point cloud, Point-Graph Fusion layers exchange features between the two
+           branches, and the Implicit Point Module produces the dense labeled volume.}
+  \label{fig:ipgn_overview}              % referenced as Figure~\ref{fig:ipgn_overview}
+\end{figure}
+
+% ------------------------------------------------------------------------------
+\subsubsection{Training data and reported performance}  % PTL + Dice scores, condensed
+\label{sec:labeling_data}                % \secref{sec:labeling_data}
+
+The released weights were trained on the PTL dataset \cite{xie2025}, which contains 800
+subjects from multiple medical centers, each with an airway, artery and vein volume
+annotated with the 19 classes by a junior radiologist and verified by a senior radiologist.
+The CT volumes have $512 \times 512$ slices, between 181 and 798 slices per scan, and a slice
+spacing between 0.5 and 1.5~mm. The point and graph encoders were first pre-trained
+separately and frozen; the fusion layers and the Implicit Point Module were then trained
+jointly with a cross-entropy loss, using random rotation, shifting and scaling as data
+augmentation \cite{xie2025}.
+
+Performance is measured with micro-averaged Dice scores at two levels \cite{xie2025}: at the
+\emph{voxel level}, on the labeled volume, reflecting overall performance; and at the
+\emph{graph level}, on the labels of the skeleton nodes and edges, reflecting performance at
+the key locations of the tree. On the PTL test set, IPGN with the PointNet++ encoder reaches a voxel-level
+Dice of 87.5\,\% on airways, and 95.1\,\% and 92.3\,\% on graph nodes
+and edges, respectively, outperforming CNN-, point- and graph-based
+baselines \cite{xie2025}. On a version of PTL with artificially
+disconnected trees, its voxel-level Dice dropped by only 1.2 points on average
+\cite{xie2025}, which is relevant if the input segmentations are imperfect.
+
+
+\subsubsection{Application to our airway trees}
+\label{sec:labeling_ours}
+\label{sec:labeling_inference}
+
+\paragraph{Pre-processing.}
+We applied the released IPGN model with the PointNet++ encoder to our
+419 airway trees obtained from the ground-truth airway segmentations of
+the ATM'22 and AIIB23 datasets. Each tree was represented as a binary
+three-dimensional volume. No additional resampling was performed for
+IPGN inference; the coordinates of the foreground voxels, sampled points
+and skeleton-graph nodes were normalized to the unit cube using min--max
+normalization, as implemented in the released code. The anatomical
+orientation of the volumes was preserved throughout the preprocessing
+pipeline so that the left- and right-lung class assignments remained
+consistent.
+
+\paragraph{Inference.}
+Following \citet{xie2025}, each binary airway volume was skeletonized
+with VesselVio, and 6,000 foreground voxels were randomly sampled to
+form the point cloud. A single forward pass of the Point-Graph Network
+(PGN) on the point cloud and skeleton graph produced the multi-stage
+point and graph features. The Implicit Point Module then used these
+features to classify the remaining foreground voxels as query points,
+yielding an anatomical label for every foreground voxel of the airway
+tree. This procedure avoids repeatedly running the complete network for
+each subset of foreground voxels and provides an efficient dense
+reconstruction \cite{xie2025}.
+
+\paragraph{Quality control.}
+Because our airway trees do not have ground-truth segmental annotations,
+the quantitative Dice scores reported on the PTL dataset cannot be
+directly evaluated on our data. The predicted anatomical labels were
+therefore treated as model-derived annotations and inspected qualitatively
+for anatomical plausibility and consistency between the left- and
+right-lung branches. No quantitative accuracy measure was assigned to
+these predictions.
+
+\paragraph{Limitations.}
+The performance figures above were obtained on the PTL dataset, whereas
+our data differ from PTL in acquisition characteristics, pathology and
+the upstream airway-segmentation procedure. The predicted labels should
+therefore be regarded as model-derived anatomical estimates rather than
+ground-truth segmental annotations. The resulting labels are used in
+\secref{sec:morphometrics} to compute the morphological descriptors of
+each anatomical class.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/predictions.png}
+  % \fbox{\parbox[c][4cm][c]{0.9\textwidth}{\centering [Our airway trees labeled by IPGN]}}
+  \caption{Representative airway tree with anatomical labels predicted by IPGN.
+           The left panel shows the corresponding lobar labeling, whereas the
+           right panel shows the segmental labeling, illustrating the finer
+           anatomical subdivision of the pulmonary tree.}
+  \label{fig:ipgn_ours}
+\end{figure}
