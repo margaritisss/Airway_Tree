@@ -1,0 +1,43 @@
+
+\PassOptionsToPackage{table}{xcolor}  % cell shading in tables (\cellcolor); must come before the class
+\documentclass[en]{telereport}   % visual style; [en] = English captions
+
+\input{setup/packages}           % booktabs, amsmath, natbib...
+\input{setup/helpers}            % \hint, references list, TOC name
+\input{setup/paragraph-styles}   % designs for \paragraph headings
+\input{setup/heading-styles}     % numbers for sections, subsections, subsubsections
+\setheadingstyle{pill}           % or: none, plain, red, divider, outline, badge, underline, editorial
+\setparagraphstyle{tricolour-title}  % or: tricolour, accent, fade, tag, spaced, flag, minimal, original
+\setlength{\paragraphtextgap}{0.009em} % space between the underline and the text (e.g. 0.5em tighter, 1.5em looser)
+\input{setup/titlepage}          % cover-page details (name, supervisors, year...)
+
+\begin{document}
+
+\maketitle                       % cover page (not numbered, as the guide asks)
+
+% ---------------------------------------------------------------- front matter
+% \input{sections/00-executive-summary}
+% \clearpage                       % each front-matter item on its own page
+% \input{sections/01-acknowledgements}  % optional -- comment out to drop it
+% \clearpage
+\tocpage                          % table of contents (setup/helpers.tex), header on every page
+
+% ---------------------------------------------------------------- main text
+\clearpage                       % main text starts on a new page
+\input{sections/02-introduction}
+\input{sections/02-background}            % Background: Data representation + Related work
+\input{sections/03-dataset}
+\input{sections/04-registration}          % Registration: Template construction + Affine registration
+\input{sections/05-encoding}
+\input{sections/06-labelling}
+\input{sections/07-morphological-metrics}
+\input{sections/08-clustering}
+\input{sections/09-conclusions}
+
+% ---------------------------------------------------------------- end matter
+\clearpage                       % appendices start on a new page
+% \input{sections/10-appendices}
+\clearpage                       % the reference list is a separate page (guide section V)
+\input{sections/11-references}
+
+\end{document}
