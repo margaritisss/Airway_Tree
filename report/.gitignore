@@ -1,3 +1,18 @@
-   # compiled output from LaTeX Workshop, never upload it
-   build/
-   Referenced_papers/
+# LaTeX build output (LaTeX Workshop writes it here)
+build/
+# Build files if compiled outside build/
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+# Other people's papers (copyrighted)
+Referenced_papers/
+# Draft and unused figures
+other_figs/
+# OS files
+.DS_Store
